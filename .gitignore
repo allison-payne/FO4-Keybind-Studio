@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+build/
+dist/
+*.spec
+keybind_studio_config.json
+user_presets.json
+keybinds_backups/
+logs/
+Fallout4_Keybinds.html
+*.log
