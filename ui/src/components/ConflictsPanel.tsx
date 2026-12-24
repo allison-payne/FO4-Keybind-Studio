@@ -26,8 +26,9 @@ export function ConflictsPanel({
     return m;
   }, [plan]);
 
-  const warnings = overlaps.filter((o) => o.severity === "warning");
-  const infos = overlaps.filter((o) => o.severity !== "warning");
+  const isWarn = (sev: string) => sev === "warn" || sev === "warning";
+  const warnings = overlaps.filter((o) => isWarn(o.severity));
+  const infos = overlaps.filter((o) => !isWarn(o.severity));
   const resolvable = plan.filter((p) => p.resolvable);
 
   const handleApplyAll = async () => {

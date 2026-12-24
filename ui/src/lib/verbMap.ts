@@ -137,10 +137,24 @@ export function compactActionLabel(action: string): string {
     if (label) return label;
   }
 
+  // AAF compact direction/alt labels so Numpad & PgUp/PgDn stay distinguishable
+  const aafNudge = raw.match(/^AAF\s+Nudge\s+Actor\s+([NSEW]{1,2}|North|South|East|West)$/i);
+  if (aafNudge) {
+    const dir = aafNudge[1].toUpperCase().replace("NORTH", "N").replace("SOUTH", "S").replace("EAST", "E").replace("WEST", "W");
+    return `Nudge ${dir}`;
+  }
+  const aafAlt = raw.match(/^AAF\s+Wizard\s+Alt\s+(Up|Down)/i);
+  if (aafAlt) {
+    return `Alt ${aafAlt[1]}`;
+  }
+
   // Combo descriptions like "Sprint + Crouch = Slide" -> show the result ("Slide")
   const eqMatch = raw.match(/^[^=]+=\s*(.+)$/);
   if (eqMatch) {
-    const rhs = eqMatch[1].replace(/\(.*?\)/g, "").trim();
+    const rhs = eqMatch[1]
+      .replace(/\(.*?\)/g, "")
+      .replace(/[()]/g, "")
+      .trim();
     if (rhs) return rhs;
   }
 
@@ -182,8 +196,13 @@ export function compactActionLabel(action: string): string {
 
   const cleaned = raw
     .replace(/\(.*?\)/g, "")
+    .replace(/[()]/g, "")
     .replace(/\s*\/\s*/g, " / ")
     .trim();
   const words = cleaned.split(/\s+/);
-  return words.length <= 3 ? cleaned : words.slice(0, 3).join(" ");
+  const sliced = words.length <= 3 ? words : words.slice(0, 3);
+  while (sliced.length > 1 && ["/", "vs", "in", "of", "to", "for", "and", "&"].includes(sliced[sliced.length - 1].toLowerCase())) {
+    sliced.pop();
+  }
+  return sliced.join(" ");
 }

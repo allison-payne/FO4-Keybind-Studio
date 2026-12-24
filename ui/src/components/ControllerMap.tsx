@@ -168,7 +168,7 @@ function ControllerDiagram({
         <text x="97" y="72" textAnchor="middle" fill={textFill(isActive("View"))} fontSize="6">
           Create
         </text>
-        <text x="183" y="72" textAnchor="middle" fill={textFill(isActive("Menu"))} fontSize="6">
+        <text x="178" y="72" textAnchor="end" fill={textFill(isActive("Menu"))} fontSize="5.6">
           Opts
         </text>
         <path
@@ -449,7 +449,9 @@ export function ControllerMap({
         <div className="brand-row">
           <h2>Controller</h2>
           <span className="pill-badge live">{activeCount} active</span>
-          {detectedName && <span className="pill-badge">{detectedName}</span>}
+          {profileMode === "auto" && detectedName && (
+            <span className="pill-badge">{detectedName}</span>
+          )}
         </div>
         <div className="header-controls">
           {(["auto", "xbox", "playstation", "steam"] as PadProfileMode[]).map((mode) => (

@@ -57,7 +57,11 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Cargo check (Tauri shell)
-        run: cargo check --manifest-path ui/src-tauri/Cargo.toml
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ui/src-tauri/binaries | Out-Null
+          New-Item -ItemType File -Force -Path ui/src-tauri/binaries/fo4ks-backend-x86_64-pc-windows-msvc.exe | Out-Null
+          cargo check --manifest-path ui/src-tauri/Cargo.toml
 
   f4se-plugin-build:
     runs-on: windows-latest

@@ -401,7 +401,9 @@ export default function App() {
     return Array.from(grouped.entries());
   }, [studio, activeState]);
 
-  const warningCount = (studio?.overlaps ?? []).filter((o) => o.severity === "warning").length;
+  const warningCount = (studio?.overlaps ?? []).filter(
+    (o) => o.severity === "warn" || o.severity === "warning",
+  ).length;
 
   return (
     <div className="app-shell">

@@ -78,7 +78,9 @@ export function PresetsPanel({
                 <div className="editor-row-main">
                   <div className="brand-row">
                     <strong>{p.name}</strong>
-                    <span className="pill-badge live">{p.changes.length} changes</span>
+                    <span className="pill-badge live">
+                      {p.changes.length} {p.changes.length === 1 ? "change" : "changes"}
+                    </span>
                   </div>
                   <p className="editor-note">{p.desc}</p>
                   {p.changes.length > 0 && (
