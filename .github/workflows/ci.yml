@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax-check Python modules
+        run: |
+          python -m py_compile keybinds_studio.py generate_keybinds_map.py controlmap_manager.py live_state_pipe.py
+
+  ui-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Type-check and build UI
+        run: npm run build
+
+  tauri-check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install UI dependencies & build dist
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cargo check (Tauri shell)
+        run: cargo check --manifest-path ui/src-tauri/Cargo.toml
+
+  f4se-plugin-build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout commonlibf4rd-xmake (if not vendored)
+        if: hashFiles('f4se-plugin/lib/commonlibf4rd/xmake.lua') == ''
+        uses: actions/checkout@v4
+        with:
+          repository: AbbieDoobie/commonlibf4rd-xmake
+          ref: 5eb6c5ccae0b0653ec6acc025e19d99ee42f2a23
+          path: f4se-plugin/lib/commonlibf4rd
+          submodules: recursive
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - name: Build FO4KeybindStudioLive.dll (Release x64)
+        working-directory: f4se-plugin
+        shell: pwsh
+        run: |
+          xmake f -m release -a x64 -y
+          xmake build -y

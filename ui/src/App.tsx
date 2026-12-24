@@ -23,6 +23,12 @@ import {
   resolveEffectiveContext,
   synthesizeHumanState,
 } from "./lib/gameState";
+import {
+  fetchNativeLiveState,
+  isTauriRuntime,
+  setOverlayMode,
+  setWindowOpacity,
+} from "./lib/runtime";
 import { compactActionLabel, isEntryRelevantToState, toShortVerb } from "./lib/verbMap";
 import type {
   ControlMapEntry,
@@ -104,6 +110,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<StudioTab>("live");
   const [apiBusy, setApiBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
+  const [clickThrough, setClickThrough] = useState(false);
+  const [opacity, setOpacity] = useState<number>(() => {
+    const saved = Number(localStorage.getItem("fo4ks_opacity"));
+    return Number.isFinite(saved) && saved >= 0.3 && saved <= 1 ? saved : 1;
+  });
+  const inTauri = isTauriRuntime();
   const [studio, setStudio] = useState<StudioState | null>(null);
   const [gameRunning, setGameRunning] = useState(false);
   const [detectedPad, setDetectedPad] = useState<{
@@ -151,6 +164,38 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!inTauri) return;
+    const win = window as unknown as {
+      __TAURI__?: {
+        event?: {
+          listen?: <T>(
+            event: string,
+            cb: (ev: { payload: T }) => void,
+          ) => Promise<() => void>;
+        };
+      };
+    };
+    const listen = win.__TAURI__?.event?.listen;
+    if (!listen) return;
+    let unlisten: (() => void) | undefined;
+    listen<{ alwaysOnTop: boolean; clickThrough: boolean }>("overlay-mode-changed", (ev) => {
+      setAlwaysOnTop(ev.payload.alwaysOnTop);
+      setClickThrough(ev.payload.clickThrough);
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      unlisten?.();
+    };
+  }, [inTauri]);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    setWindowOpacity(opacity);
+    localStorage.setItem("fo4ks_opacity", String(opacity));
+  }, [inTauri, opacity]);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme", theme === "auto-hud" ? "pipboy-green" : theme);
     if (theme === "auto-hud") {
@@ -196,12 +241,17 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const poll = () => {
+      if (inTauri) {
+        fetchNativeLiveState().then((nativeSnap) => {
+          if (!cancelled && nativeSnap) setLiveSnap(nativeSnap);
+        });
+      }
       fetch("/api/game-status")
         .then((res) => (res.ok ? (res.json() as Promise<GameStatusResponse>) : null))
         .then((data) => {
           if (!cancelled && data) {
             setGameRunning(data.gameRunning);
-            setLiveSnap(data.liveState);
+            if (!inTauri) setLiveSnap(data.liveState);
             if (data.controller) {
               setDetectedPad({
                 detectedType: data.controller.detectedType,
@@ -360,6 +410,40 @@ export default function App() {
         </div>
 
         <div className="header-controls">
+          {inTauri && (
+            <>
+              <button
+                className={`btn ${alwaysOnTop ? "active" : ""}`}
+                onClick={async () => {
+                  const next = !alwaysOnTop;
+                  if (await setOverlayMode(next, clickThrough)) setAlwaysOnTop(next);
+                }}
+              >
+                {alwaysOnTop ? "Pinned" : "Pin Top"}
+              </button>
+              <button
+                className={`btn ${clickThrough ? "active" : ""}`}
+                onClick={async () => {
+                  const next = !clickThrough;
+                  if (await setOverlayMode(alwaysOnTop, next)) setClickThrough(next);
+                }}
+                title="Pass mouse clicks straight through to Fallout 4 (Global toggle: Ctrl+Shift+F9)"
+              >
+                {clickThrough ? "Click-Through ON (Ctrl+Shift+F9)" : "Click-Through (Ctrl+Shift+F9)"}
+              </button>
+              <label className="opacity-ctl" title="Overlay window opacity">
+                <span>{Math.round(opacity * 100)}%</span>
+                <input
+                  type="range"
+                  min={0.3}
+                  max={1}
+                  step={0.05}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                />
+              </label>
+            </>
+          )}
           <button
             className="btn"
             disabled={apiBusy}

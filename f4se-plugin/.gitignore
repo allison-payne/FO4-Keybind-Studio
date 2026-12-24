@@ -1,0 +1,7 @@
+.xmake/
+build/
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp

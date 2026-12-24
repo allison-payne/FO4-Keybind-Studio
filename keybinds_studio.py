@@ -453,6 +453,10 @@ class StudioHandler(socketserver.StreamRequestHandler):
         """Read HUD, Pip-Boy, and Power Armor colors from Fallout4Prefs.ini."""
         candidates: list[str] = []
         if cfg is not None:
+            if getattr(cfg, "mo2_dir", "") and getattr(cfg, "profile", ""):
+                candidates.append(
+                    os.path.join(cfg.mo2_dir, "profiles", cfg.profile, "Fallout4Prefs.ini")
+                )
             for attr in ("mo2_profile_dir", "profile_dir"):
                 p = getattr(cfg, attr, "")
                 if p:
@@ -461,11 +465,8 @@ class StudioHandler(socketserver.StreamRequestHandler):
                 p = getattr(cfg, attr, "")
                 if p:
                     candidates.append(os.path.join(p, "Fallout4Prefs.ini"))
-        candidates.extend(
-            [
-                r"E:\MO2 Fallout 4\profiles\Default\Fallout4Prefs.ini",
-                os.path.join(os.path.expanduser("~"), "Documents", "My Games", "Fallout4", "Fallout4Prefs.ini"),
-            ]
+        candidates.append(
+            os.path.join(os.path.expanduser("~"), "Documents", "My Games", "Fallout4", "Fallout4Prefs.ini")
         )
 
         prefs_path = next((p for p in candidates if p and os.path.isfile(p)), None)

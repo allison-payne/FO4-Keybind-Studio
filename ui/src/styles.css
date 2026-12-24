@@ -673,3 +673,21 @@ button.btn.active {
     grid-template-columns: 1fr;
   }
 }
+
+.opacity-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.opacity-ctl input[type="range"] {
+  width: 74px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
