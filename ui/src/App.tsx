@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { BindingsEditor } from "./components/BindingsEditor";
+import { ConflictsPanel } from "./components/ConflictsPanel";
 import { ControllerMap, type SlotBinding } from "./components/ControllerMap";
 import {
   KeyboardMap,
@@ -6,6 +8,8 @@ import {
   normalizeKeyId,
   type KeyBinding,
 } from "./components/KeyboardMap";
+import { PathsSettings } from "./components/PathsSettings";
+import { PresetsPanel } from "./components/PresetsPanel";
 import {
   extractPadSlots,
   type PadProfile,
@@ -28,7 +32,9 @@ import type {
   InputFilter,
   LivePipeSnapshot,
   StudioBind,
+  StudioPathsConfig,
   StudioState,
+  StudioTab,
   ThemeId,
   UnboundMcmEntry,
 } from "./types";
@@ -95,6 +101,9 @@ export default function App() {
     return saved && ["auto", "xbox", "playstation", "steam"].includes(saved) ? saved : "auto";
   });
   const [layoutMode, setLayoutMode] = useState<LayoutMode>("both");
+  const [activeTab, setActiveTab] = useState<StudioTab>("live");
+  const [apiBusy, setApiBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [studio, setStudio] = useState<StudioState | null>(null);
   const [gameRunning, setGameRunning] = useState(false);
   const [detectedPad, setDetectedPad] = useState<{
@@ -114,6 +123,32 @@ export default function App() {
   const [inputFilter, setInputFilter] = useState<InputFilter>("all");
   const [showDimmed, setShowDimmed] = useState(false);
   const [backendError, setBackendError] = useState<string | null>(null);
+
+  const postAction = async (endpoint: string, body: Record<string, unknown>) => {
+    setApiBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as {
+        state?: StudioState;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      if (data.state) setStudio(data.state);
+      if (data.message) setToast({ kind: "ok", text: data.message });
+    } catch (err) {
+      setToast({ kind: "err", text: String(err) });
+    } finally {
+      setApiBusy(false);
+    }
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -307,6 +342,8 @@ export default function App() {
     return Array.from(grouped.entries());
   }, [studio, activeState]);
 
+  const warningCount = (studio?.overlaps ?? []).filter((o) => o.severity === "warning").length;
+
   return (
     <div className="app-shell">
       <header className="hud-header">
@@ -323,32 +360,13 @@ export default function App() {
         </div>
 
         <div className="header-controls">
-          {(["both", "maps", "sheet"] as LayoutMode[]).map((mode) => (
-            <button
-              key={mode}
-              className={`btn ${layoutMode === mode ? "active" : ""}`}
-              onClick={() => setLayoutMode(mode)}
-            >
-              {mode === "both" ? "Visual + Sheet" : mode === "maps" ? "Maps Only" : "Sheet Only"}
-            </button>
-          ))}
           <button
-            className={`btn ${inputFilter === "all" ? "active" : ""}`}
-            onClick={() => setInputFilter("all")}
+            className="btn"
+            disabled={apiBusy}
+            onClick={() => postAction("/api/rescan", {})}
+            title="Rescan active MO2 mods, translations, and ControlMap"
           >
-            All
-          </button>
-          <button
-            className={`btn ${inputFilter === "pad" ? "active" : ""}`}
-            onClick={() => setInputFilter("pad")}
-          >
-            Controller
-          </button>
-          <button
-            className={`btn ${inputFilter === "kbm" ? "active" : ""}`}
-            onClick={() => setInputFilter("kbm")}
-          >
-            KB+M
+            {apiBusy ? "Working…" : "Rescan"}
           </button>
           <select value={theme} onChange={(e) => setTheme(e.target.value as ThemeId)}>
             {THEME_OPTIONS.map((t) => (
@@ -360,7 +378,69 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="state-strip" aria-label="Context Peek">
+      <nav className="tab-bar" aria-label="Studio Mode">
+        {(
+          [
+            { id: "live", label: "Live HUD" },
+            { id: "conflicts", label: `Conflicts${warningCount ? ` (${warningCount})` : ""}` },
+            { id: "presets", label: "Presets" },
+            { id: "bindings", label: "Bindings & MCM" },
+            { id: "paths", label: "Paths" },
+          ] as Array<{ id: StudioTab; label: string }>
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            className={`btn ${activeTab === tab.id ? "active" : ""}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+
+        {activeTab === "live" && (
+          <div className="header-controls" style={{ marginLeft: "auto" }}>
+            {(["both", "maps", "sheet"] as LayoutMode[]).map((mode) => (
+              <button
+                key={mode}
+                className={`btn ${layoutMode === mode ? "active" : ""}`}
+                onClick={() => setLayoutMode(mode)}
+              >
+                {mode === "both" ? "Visual + Sheet" : mode === "maps" ? "Maps Only" : "Sheet Only"}
+              </button>
+            ))}
+            <button
+              className={`btn ${inputFilter === "all" ? "active" : ""}`}
+              onClick={() => setInputFilter("all")}
+            >
+              All
+            </button>
+            <button
+              className={`btn ${inputFilter === "pad" ? "active" : ""}`}
+              onClick={() => setInputFilter("pad")}
+            >
+              Controller
+            </button>
+            <button
+              className={`btn ${inputFilter === "kbm" ? "active" : ""}`}
+              onClick={() => setInputFilter("kbm")}
+            >
+              KB+M
+            </button>
+          </div>
+        )}
+      </nav>
+
+      {toast && (
+        <div className={`toast-banner ${toast.kind === "err" ? "err" : "ok"}`}>
+          <span>{toast.text}</span>
+          <button className="btn" onClick={() => setToast(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {activeTab === "live" && (
+        <nav className="state-strip" aria-label="Context Peek">
         <button
           className={`btn ${autoFollow ? "active" : ""}`}
           onClick={() => setAutoFollow(true)}
@@ -396,10 +476,11 @@ export default function App() {
           Show Dimmed
         </button>
       </nav>
+      )}
 
       {backendError && <div className="empty-note">{backendError}</div>}
 
-      {!backendError && (layoutMode === "both" || layoutMode === "maps") && (
+      {activeTab === "live" && !backendError && (layoutMode === "both" || layoutMode === "maps") && (
         <div className={`maps-grid ${inputFilter === "pad" ? "pad-only" : inputFilter === "kbm" ? "kbm-only" : ""}`}>
           {inputFilter !== "pad" && <KeyboardMap keyMap={keyMap} />}
           <div className={`maps-lower ${inputFilter !== "all" ? "single" : ""}`}>
@@ -417,7 +498,7 @@ export default function App() {
         </div>
       )}
 
-      {!backendError && (layoutMode === "both" || layoutMode === "sheet") && (
+      {activeTab === "live" && !backendError && (layoutMode === "both" || layoutMode === "sheet") && (
         <main className="cheat-grid">
           {groupedEntries.map(([groupName, rows]) => (
             <section className="group-card" key={groupName}>
@@ -495,6 +576,47 @@ export default function App() {
               </section>
             ))}
         </main>
+      )}
+
+      {activeTab === "conflicts" && !backendError && (
+        <ConflictsPanel
+          overlaps={studio?.overlaps ?? []}
+          plan={studio?.auto_resolve_plan ?? []}
+          busy={apiBusy}
+          onApplyOne={(target, newValue) => postAction("/api/save-bind", { target, newValue })}
+          onApplyAll={(changes) => postAction("/api/apply-changes", { changes })}
+        />
+      )}
+
+      {activeTab === "presets" && !backendError && (
+        <PresetsPanel
+          presets={studio?.presets ?? []}
+          busy={apiBusy}
+          onApplyPreset={(presetId) => postAction("/api/apply-preset", { presetId })}
+          onCreatePreset={(name, desc, scope) =>
+            postAction("/api/user-presets", { name, desc, scope })
+          }
+          onDeletePreset={(presetId) => postAction("/api/delete-preset", { presetId })}
+        />
+      )}
+
+      {activeTab === "bindings" && !backendError && (
+        <BindingsEditor
+          binds={studio?.binds ?? []}
+          unboundMcm={studio?.unbound_mcm ?? []}
+          busy={apiBusy}
+          onSaveBind={(target, newValue) => postAction("/api/save-bind", { target, newValue })}
+        />
+      )}
+
+      {activeTab === "paths" && !backendError && (
+        <PathsSettings
+          config={studio?.config}
+          busy={apiBusy}
+          onSaveConfig={(next: Omit<StudioPathsConfig, "port">) =>
+            postAction("/api/config", next)
+          }
+        />
       )}
 
       <footer className="meta-foot">
