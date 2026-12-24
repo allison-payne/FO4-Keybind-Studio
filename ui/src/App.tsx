@@ -24,6 +24,7 @@ import {
   synthesizeHumanState,
 } from "./lib/gameState";
 import {
+  apiUrl,
   fetchNativeLiveState,
   isTauriRuntime,
   setOverlayMode,
@@ -141,7 +142,7 @@ export default function App() {
     setApiBusy(true);
     setToast(null);
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(apiUrl(endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -215,28 +216,36 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/state")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<{ state: StudioState }>;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setStudio(data.state);
-          setBackendError(null);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setBackendError(
-            `Python backend not reachable on :8742 (${String(err)}). Start Launch_Keybind_Studio.bat --no-browser.`,
-          );
-        }
-      });
+    let retryTimer: number | undefined;
+    const loadState = () => {
+      fetch(apiUrl("/api/state"))
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<{ state: StudioState }>;
+        })
+        .then((data) => {
+          if (!cancelled) {
+            setStudio(data.state);
+            setBackendError(null);
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setBackendError(
+              inTauri
+                ? `Starting local backend… (${String(err)})`
+                : `Python backend not reachable on :8742 (${String(err)}). Start Launch_Keybind_Studio.bat --no-browser.`,
+            );
+            retryTimer = window.setTimeout(loadState, 1200);
+          }
+        });
+    };
+    loadState();
     return () => {
       cancelled = true;
+      if (retryTimer) window.clearTimeout(retryTimer);
     };
-  }, []);
+  }, [inTauri]);
 
   useEffect(() => {
     let cancelled = false;
@@ -246,7 +255,7 @@ export default function App() {
           if (!cancelled && nativeSnap) setLiveSnap(nativeSnap);
         });
       }
-      fetch("/api/game-status")
+      fetch(apiUrl("/api/game-status"))
         .then((res) => (res.ok ? (res.json() as Promise<GameStatusResponse>) : null))
         .then((data) => {
           if (!cancelled && data) {

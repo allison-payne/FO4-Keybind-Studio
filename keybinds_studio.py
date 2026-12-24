@@ -441,6 +441,9 @@ class StudioHandler(socketserver.StreamRequestHandler):
             f"HTTP/1.1 {code} {status_text}\r\n"
             f"Content-Type: {content_type}\r\n"
             f"Content-Length: {len(body_bytes)}\r\n"
+            f"Access-Control-Allow-Origin: *\r\n"
+            f"Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
+            f"Access-Control-Allow-Headers: Content-Type\r\n"
             f"Connection: close\r\n\r\n"
         ).encode("ascii")
         try:
@@ -533,6 +536,10 @@ class StudioHandler(socketserver.StreamRequestHandler):
                 break
             if ln.lower().startswith("content-length:"):
                 content_len = int(ln.split(":", 1)[1].strip())
+
+        if method == "OPTIONS":
+            self._send(204, "No Content", "text/plain", b"")
+            return
 
         if method == "GET":
             if path == "/api/game-status":

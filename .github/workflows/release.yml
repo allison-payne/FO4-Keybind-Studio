@@ -48,6 +48,22 @@ jobs:
           xmake f -m release -a x64 -y
           xmake build -y
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Freeze Python backend sidecar (PyInstaller)
+        shell: pwsh
+        run: |
+          pip install pyinstaller
+          New-Item -ItemType Directory -Force -Path ui/src-tauri/binaries | Out-Null
+          pyinstaller --noconfirm --clean --onefile --noconsole `
+            --name fo4ks-backend-x86_64-pc-windows-msvc `
+            --distpath ui/src-tauri/binaries `
+            --exclude-module webview `
+            --exclude-module tkinter `
+            keybinds_studio.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

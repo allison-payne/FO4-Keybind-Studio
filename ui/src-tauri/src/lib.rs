@@ -1,10 +1,45 @@
 use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader};
+use std::net::TcpStream;
+use std::process::{Child, Command};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow};
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+struct SidecarChild(Mutex<Option<Child>>);
+
+fn spawn_backend_sidecar() -> Option<Child> {
+    // Reuse an already-running backend on 127.0.0.1:8742 (e.g. dev mode)
+    if TcpStream::connect_timeout(
+        &"127.0.0.1:8742".parse().ok()?,
+        Duration::from_millis(120),
+    )
+    .is_ok()
+    {
+        return None;
+    }
+
+    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let candidates = [
+        exe_dir.join("fo4ks-backend.exe"),
+        exe_dir.join("binaries").join("fo4ks-backend-x86_64-pc-windows-msvc.exe"),
+    ];
+    let bin = candidates.into_iter().find(|p| p.is_file())?;
+
+    let mut cmd = Command::new(bin);
+    cmd.arg("--no-browser");
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd.spawn().ok()
+}
 
 const PIPE_NAME: &str = r"\\.\pipe\FO4KeybindStudio";
 const HOTKEY_ID_CLICK_THROUGH: i32 = 1;
@@ -228,12 +263,14 @@ pub fn run() {
         always_on_top: false,
         click_through: false,
     }));
+    let sidecar = SidecarChild(Mutex::new(spawn_backend_sidecar()));
     spawn_pipe_reader(Arc::clone(&shared));
 
     let overlay_for_setup = Arc::clone(&overlay);
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(SharedPipeState(shared))
         .manage(SharedOverlayState(overlay))
+        .manage(sidecar)
         .setup(move |app| {
             #[cfg(windows)]
             spawn_click_through_hotkey(app.handle().clone(), Arc::clone(&overlay_for_setup));
@@ -244,6 +281,18 @@ pub fn run() {
             set_overlay_mode,
             set_window_opacity
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running FO4 Keybind Studio");
+        .build(tauri::generate_context!())
+        .expect("error while building FO4 Keybind Studio");
+
+    app.run(|handle, event| {
+        if matches!(event, RunEvent::Exit) {
+            if let Some(state) = handle.try_state::<SidecarChild>() {
+                if let Ok(mut guard) = state.0.lock() {
+                    if let Some(mut child) = guard.take() {
+                        let _ = child.kill();
+                    }
+                }
+            }
+        }
+    });
 }

@@ -16,6 +16,13 @@ export function isTauriRuntime(): boolean {
   return getTauriInvoke() !== null;
 }
 
+export function apiUrl(path: string): string {
+  if (isTauriRuntime()) {
+    return `http://127.0.0.1:8742${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  return path;
+}
+
 export async function fetchNativeLiveState(): Promise<LivePipeSnapshot | null> {
   const invoke = getTauriInvoke();
   if (!invoke) return null;

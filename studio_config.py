@@ -333,6 +333,10 @@ def resolve_startup_config(argv: Optional[list[str]] = None) -> tuple[Optional[S
         save_config(cfg)
 
     if args.setup or (not had_file and not cli_supplied) or not cfg.is_valid():
+        if getattr(args, "no_browser", False):
+            if cfg.is_valid():
+                save_config(cfg)
+            return cfg, args
         chosen = show_setup_dialog(cfg)
         return chosen, args
 
