@@ -71,7 +71,10 @@ This creates an isolated `.venv` via `uv`, installs `pyinstaller` + `pywebview`,
 | `keybinds_studio.py` | Desktop app entry point (`pywebview` host), threaded HTTP API, game polling, WinForms UI-thread marshaling, rotating logger |
 | `generate_keybinds_map.py` | VFS mod scanner, translation/MCM/F4SE parser, HTML/CSS/SVG/JS studio UI renderer |
 | `controller_detect.py` | Windows RawInput HID + XInput hardware classifier (`xbox`, `playstation`, `steam`) |
-| `controlmap_manager.py` | `CustomControlMap.txt` parser and rebinding writer (`0x..` DX/VK codes) |
+| `controlmap_manager.py` | `CustomControlMap.txt` parser (all 33 `INPUT_CONTEXT_ID` sections + Section 0 editor) and rebinding writer (`0x..` DX/VK codes) |
+| `live_state_pipe.py` | Background `ctypes` client for the `\\.\pipe\FO4KeybindStudio` named pipe (live context snapshots from the F4SE companion DLL) |
+| `f4se-plugin/` | Read-only CommonLibF4RD F4SE plugin skeleton streaming `ControlMap` / menu / player state over the named pipe |
+| `ROADMAP.md` | Future-state notes (validate live state on Python first, then evaluate a Tauri/TS refactor) |
 | `conflict_resolver.py` | Gameplay overlap analyzer and non-colliding key resolver |
 | `presets_manager.py` | Load-order preset generator and `user_presets.json` storage |
 | `studio_config.py` | Persistent configuration (`keybind_studio_config.json`), CLI args, Tkinter setup dialog |

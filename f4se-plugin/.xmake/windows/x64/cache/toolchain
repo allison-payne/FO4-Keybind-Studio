@@ -1,0 +1,178 @@
+{
+    dotnet_arch_x64_plat_windows = {
+        arch = "x64",
+        __checked = true,
+        sdkver = "11.0.101",
+        plat = "windows",
+        __global = true,
+        sdkdir = [[C:\Program Files\dotnet\sdk\11.0.101]],
+        bindir = [[C:\Program Files\dotnet]]
+    },
+    tool_target_FO4KeybindStudioLive_windows_x64_ld = {
+        toolname = "link",
+        toolchain_info = {
+            plat = "windows",
+            cachekey = "msvc_arch_x64_plat_windows",
+            arch = "x64",
+            name = "msvc"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\link.exe]]
+    },
+    tool_target_commonlibf4rd_windows_x64_ar = {
+        toolname = "link",
+        toolchain_info = {
+            plat = "windows",
+            cachekey = "msvc_arch_x64_plat_windows",
+            arch = "x64",
+            name = "msvc"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\link.exe]]
+    },
+    msvc_arch_x64_plat_windows = {
+        vs_toolset = "14.52.37025",
+        arch = "x64",
+        vs_sdkver = "10.0.26100.0",
+        vs = "2026",
+        vcarchs = {
+            "arm64",
+            "arm64ec",
+            "x64",
+            "x86"
+        },
+        plat = "windows",
+        __global = true,
+        __checked = "2026",
+        vcvars = {
+            WindowsSDKVersion = "10.0.26100.0",
+            UCRTVersion = "10.0.26100.0",
+            VCIDEInstallDir = [[C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VC\]],
+            VSCMD_VER = "18.12.1",
+            VSCMD_ARG_HOST_ARCH = "x64",
+            VS180COMNTOOLS = [[C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\]],
+            LIB = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\ATLMFC\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\lib\x64;C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8\lib\um\x64;C:\Program Files (x86)\Windows Kits\10\lib\10.0.26100.0\ucrt\x64;C:\Program Files (x86)\Windows Kits\10\\lib\10.0.26100.0\\um\x64]],
+            WindowsSdkVerBinPath = [[C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\]],
+            VCToolsVersion = "14.52.37025",
+            VCInstallDir = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\]],
+            VSCMD_ARG_app_plat = "Desktop",
+            VCToolsRedistDir = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Redist\MSVC\14.52.37025\]],
+            ExtensionSdkDir = [[C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs]],
+            VSCMD_ARG_TGT_ARCH = "x64",
+            DevEnvdir = [[C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\]],
+            WindowsLibPath = [[C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0;C:\Program Files (x86)\Windows Kits\10\References\10.0.26100.0]],
+            WindowsSdkBinPath = [[C:\Program Files (x86)\Windows Kits\10\bin\]],
+            WindowsSdkDir = [[C:\Program Files (x86)\Windows Kits\10\]],
+            VSInstallDir = [[C:\Program Files\Microsoft Visual Studio\18\Community\]],
+            VCToolsInstallDir = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\]],
+            UniversalCRTSdkDir = [[C:\Program Files (x86)\Windows Kits\10\]],
+            VisualStudioVersion = "18.0",
+            LIBPATH = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\ATLMFC\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\lib\x86\store\references;C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0;C:\Program Files (x86)\Windows Kits\10\References\10.0.26100.0;C:\Windows\Microsoft.NET\Framework64\v4.0.30319]],
+            PATH = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VC\VCPackages;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TestWindow;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer;C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\bin\Roslyn;C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\FSharp\Tools;C:\Program Files\Microsoft Visual Studio\18\Community\Team Tools\DiagnosticsHub\Collector;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\Microsoft\CodeCoverage.Console;C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\\x64;C:\Program Files (x86)\Windows Kits\10\bin\\x64;C:\Program Files\Microsoft Visual Studio\18\Community\\MSBuild\Current\Bin\amd64;C:\Windows\Microsoft.NET\Framework64\v4.0.30319;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\;S:\Tools\xmake\xmake;C:/Users/allis/.gemini/antigravity/bin;C:\Program Files (x86)\Common Files\Oracle\Java\java8path;C:\Program Files (x86)\Common Files\Oracle\Java\javapath;C:\Python313\Scripts\;C:\Python313\;C:\Program Files\Microsoft\jdk-11.0.16.101-hotspot\bin;C:\Python310\Scripts\;C:\Python310\;C:\Python39\Scripts\;C:\Python39\;C:\Program Files (x86)\Razer Chroma SDK\bin;C:\Program Files\Razer Chroma SDK\bin;C:\Program Files (x86)\Razer\ChromaBroadcast\bin;C:\Program Files\Razer\ChromaBroadcast\bin;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Python38\Scripts\;C:\Python38\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\ProgramData\chocolatey\bin;C:\Users\allis\AppData\Local\Programs\Python\Python38-32\Scripts\;C:\Users\allis\AppData\Local\Programs\Python\Python38-32\;C:\Users\allis\AppData\Local\Microsoft\WindowsApps;G:\Dev Utils\VS Code\bin;C:\Users\allis\AppData\Roaming\npm;C:\WINDOWS\system32\config\systemprofile\AppData\Local\Microsoft\WindowsApps;C:\Program Files\dotnet\;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;G:\Dev Utils\bin;C:\Program Files\PowerToys\DSCModules\;G:\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\eSpeak NG\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Users\allis\AppData\Local\Programs\Python\Python311\Scripts\;C:\Users\allis\AppData\Local\Programs\Python\Python311\;C:\Users\allis\AppData\Local\Programs\Python\Python313\Scripts\;C:\Users\allis\AppData\Local\Programs\Python\Python313\;C:\Users\allis\AppData\Local\Programs\Python\Python38-32\Scripts\;C:\Users\allis\AppData\Local\Programs\Python\Python38-32\;C:\Users\allis\AppData\Local\Microsoft\WindowsApps;C:\Users\allis\.dotnet\tools;G:\Dev Utils\CMake\bin;C:\ProgramData\chocolatey\lib\ninja\tools;C:\Users\allis\AppData\Roaming\npm;C:\Users\allis\AppData\Roaming\Python\Python313\Scripts;C:\Users\allis\AppData\Roaming\Python;C:\Users\allis\AppData\Roaming\Python\Scripts;G:\Microsoft VS Code\bin;c:\users\allis\.local\bin;C:\Program Files\PostgreSQL\17\bin;C:\Users\allis\.dotnet\tools;G:\Antigravity IDE\bin;;C:\Users\allis\AppData\Local\Programs\Ollama;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VC\Linux\bin\ConnectionManagerExe;C:\Program Files\Microsoft Visual Studio\18\Community\VC\vcpkg]],
+            INCLUDE = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include;C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\ATLMFC\include;C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\VS\include;C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\um;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\shared;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\winrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\cppwinrt;C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8\include\um]]
+        }
+    },
+    nasm_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    rust_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    cuda_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    yasm_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    swift_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    gfortran_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    nim_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = false,
+        arch = "x64"
+    },
+    tool_target_commonlibf4rd_windows_x64_cxx = {
+        toolname = "cl",
+        toolchain_info = {
+            plat = "windows",
+            cachekey = "msvc_arch_x64_plat_windows",
+            arch = "x64",
+            name = "msvc"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\cl.exe]]
+    },
+    zig_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = false,
+        arch = "x64"
+    },
+    go_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    clang_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        arch = "x64"
+    },
+    tool_target_FO4KeybindStudioLive_windows_x64_cxx = {
+        toolname = "cl",
+        toolchain_info = {
+            plat = "windows",
+            cachekey = "msvc_arch_x64_plat_windows",
+            arch = "x64",
+            name = "msvc"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\cl.exe]]
+    },
+    tool_target_FO4KeybindStudioLive_windows_x64_sh = {
+        toolname = "link",
+        toolchain_info = {
+            plat = "windows",
+            name = "msvc",
+            arch = "x64",
+            cachekey = "msvc_arch_x64_plat_windows"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\link.exe]]
+    },
+    fpc_arch_x64_plat_windows = {
+        plat = "windows",
+        __global = true,
+        __checked = true,
+        arch = "x64"
+    },
+    tool_target_FO4KeybindStudioLive_windows_x64_cc = {
+        toolname = "cl",
+        toolchain_info = {
+            plat = "windows",
+            name = "msvc",
+            arch = "x64",
+            cachekey = "msvc_arch_x64_plat_windows"
+        },
+        program = [[C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\cl.exe]]
+    }
+}

@@ -1,13 +1,17 @@
 @echo off
-title Fallout 4 Keybind Live Studio
+title Fallout 4 Keybind Studio (Dev)
 cd /d "%~dp0"
-if exist "dist\FO4-Keybind-Studio.exe" (
-    start "" "dist\FO4-Keybind-Studio.exe" %*
-    exit /b 0
+set "PY_EXE=python"
+if exist ".venv\Scripts\python.exe" set "PY_EXE=.venv\Scripts\python.exe"
+
+echo [Dev] Rebuilding snapshot from source...
+"%PY_EXE%" keybinds_studio.py --snapshot-only
+if errorlevel 1 (
+    echo [Dev] Snapshot rebuild failed.
+    pause
+    exit /b 1
 )
-if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" keybinds_studio.py %*
-) else (
-    python keybinds_studio.py %*
-)
+
+echo [Dev] Launching Fallout 4 Keybind Studio from source...
+"%PY_EXE%" keybinds_studio.py %*
 if errorlevel 1 pause

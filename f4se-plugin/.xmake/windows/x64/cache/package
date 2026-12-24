@@ -1,0 +1,141 @@
+{
+    ["rsm-mmio"] = {
+        __requirestr = "rsm-mmio",
+        libfiles = [[C:\Users\allis\AppData\Local\.xmake\packages\r\rsm-mmio\2.0.0\39af0a5ce9964f618aaf5062cefbc24b\lib\rsm-mmio.lib]],
+        links = "rsm-mmio",
+        installdir = [[C:\Users\allis\AppData\Local\.xmake\packages\r\rsm-mmio\2.0.0\39af0a5ce9964f618aaf5062cefbc24b]],
+        sysincludedirs = [[C:\Users\allis\AppData\Local\.xmake\packages\r\rsm-mmio\2.0.0\39af0a5ce9964f618aaf5062cefbc24b\include]],
+        __enabled = true,
+        linkdirs = [[C:\Users\allis\AppData\Local\.xmake\packages\r\rsm-mmio\2.0.0\39af0a5ce9964f618aaf5062cefbc24b\lib]],
+        static = true,
+        version = "2.0.0",
+        license = "MIT"
+    },
+    boost = {
+        __requirestr = "boost",
+        syslinks = {
+            "ntdll",
+            "shell32",
+            "advapi32",
+            "user32",
+            "ws2_32"
+        },
+        installdir = [[C:\Users\allis\AppData\Local\.xmake\packages\b\boost\1.92.0\2242a613abbb46dfb04759357ee9c2fd]],
+        license = "BSL-1.0",
+        __requireconfs = {
+            configs = {
+                header_only = true
+            }
+        },
+        defines = "BOOST_ALL_NO_LIB",
+        sysincludedirs = [[C:\Users\allis\AppData\Local\.xmake\packages\b\boost\1.92.0\2242a613abbb46dfb04759357ee9c2fd\include]],
+        version = "1.92.0",
+        envs = {
+            PATH = {
+                [[C:\Users\allis\AppData\Local\.xmake\packages\n\ninja\v1.13.2\388143d312d14320a9c5240d43405107\bin]],
+                [[C:\Users\allis\AppData\Local\.xmake\packages\c\cmake\4.3.4\0f8cea59944043e09419f613dd6acd4d\bin]]
+            }
+        },
+        __enabled = true
+    },
+    fmt = {
+        __requirestr = "fmt",
+        cxxflags = "/utf-8",
+        libfiles = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib\fmt.lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib\fmt-c.lib]]
+        },
+        links = "fmt",
+        installdir = [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf]],
+        license = "MIT",
+        __requireconfs = {
+            configs = {
+                header_only = false
+            }
+        },
+        __enabled = true,
+        linkdirs = [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib]],
+        static = true,
+        version = "12.2.1",
+        sysincludedirs = [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\include]],
+        envs = {
+            PATH = {
+                [[C:\Users\allis\AppData\Local\.xmake\packages\n\ninja\v1.13.2\388143d312d14320a9c5240d43405107\bin]],
+                [[C:\Users\allis\AppData\Local\.xmake\packages\c\cmake\4.3.4\0f8cea59944043e09419f613dd6acd4d\bin]]
+            }
+        }
+    },
+    spdlog = {
+        __requirestr = "spdlog",
+        cxxflags = "/utf-8",
+        libfiles = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\s\spdlog\v1.17.0\7142d71af51c4f6799faae062ccbbd61\lib\spdlog.lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib\fmt.lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib\fmt-c.lib]]
+        },
+        sysincludedirs = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\s\spdlog\v1.17.0\7142d71af51c4f6799faae062ccbbd61\include]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\include]]
+        },
+        links = {
+            "spdlog",
+            "fmt"
+        },
+        installdir = [[C:\Users\allis\AppData\Local\.xmake\packages\s\spdlog\v1.17.0\7142d71af51c4f6799faae062ccbbd61]],
+        license = "MIT",
+        __requireconfs = {
+            configs = {
+                header_only = false,
+                fmt_external = true
+            }
+        },
+        __enabled = true,
+        linkdirs = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\s\spdlog\v1.17.0\7142d71af51c4f6799faae062ccbbd61\lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\f\fmt\12.2.1\2c7771983349440a961a0dd04b25f8bf\lib]]
+        },
+        static = true,
+        version = "v1.17.0",
+        envs = {
+            PATH = {
+                [[C:\Users\allis\AppData\Local\.xmake\packages\n\ninja\v1.13.2\388143d312d14320a9c5240d43405107\bin]],
+                [[C:\Users\allis\AppData\Local\.xmake\packages\c\cmake\4.3.4\0f8cea59944043e09419f613dd6acd4d\bin]]
+            }
+        },
+        defines = {
+            "SPDLOG_COMPILED_LIB",
+            "SPDLOG_FMT_EXTERNAL"
+        }
+    },
+    zydis = {
+        __requirestr = "zydis",
+        libfiles = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zydis\v4.1.1\8264b6ca42db4c1b9591a0e828f636b8\lib\Zydis.lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zycore-c\v1.5.2\00706bef560042d8903f010ca1983f7f\lib\Zycore.lib]]
+        },
+        links = {
+            "Zydis",
+            "Zycore"
+        },
+        installdir = [[C:\Users\allis\AppData\Local\.xmake\packages\z\zydis\v4.1.1\8264b6ca42db4c1b9591a0e828f636b8]],
+        license = "MIT",
+        sysincludedirs = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zydis\v4.1.1\8264b6ca42db4c1b9591a0e828f636b8\include]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zycore-c\v1.5.2\00706bef560042d8903f010ca1983f7f\include]]
+        },
+        defines = "ZYDIS_STATIC_BUILD",
+        linkdirs = {
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zydis\v4.1.1\8264b6ca42db4c1b9591a0e828f636b8\lib]],
+            [[C:\Users\allis\AppData\Local\.xmake\packages\z\zycore-c\v1.5.2\00706bef560042d8903f010ca1983f7f\lib]]
+        },
+        static = true,
+        version = "v4.1.1",
+        envs = {
+            PATH = {
+                [[C:\Users\allis\AppData\Local\.xmake\packages\n\ninja\v1.13.2\388143d312d14320a9c5240d43405107\bin]],
+                [[C:\Users\allis\AppData\Local\.xmake\packages\c\cmake\4.3.4\0f8cea59944043e09419f613dd6acd4d\bin]]
+            }
+        },
+        __enabled = true
+    }
+}

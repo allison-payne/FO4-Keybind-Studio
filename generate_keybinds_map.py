@@ -594,17 +594,16 @@ def _auto_scan_f4se_plugins(
             for sec_name, kv_list in sec_map.items():
                 for k_orig, v_raw in kv_list:
                     k_low = k_orig.lower()
-                    # PluginHotkeys.ini mirrors MCM Keybinds.json as MCM.<ModName>.<HotkeyId>; skip duplicates
-                    if (
-                        seen_mcm
-                        and rel_low.endswith("f4semenuframework/pluginhotkeys.ini")
-                        and k_low.startswith("mcm.")
-                    ):
-                        rest = k_orig[4:]
-                        if "." in rest:
-                            mcm_mod, mcm_id = rest.split(".", 1)
-                            if (mcm_mod, mcm_id) in seen_mcm:
-                                continue
+                    # PluginHotkeys.ini mirrors MCM Keybinds.json as MCM.<ModName>.<HotkeyId>.
+                    # Skip duplicates AND skip stale entries for disabled/removed MCM mods.
+                    if rel_low.endswith("f4semenuframework/pluginhotkeys.ini") and k_low.startswith("mcm."):
+                        if seen_mcm:
+                            rest = k_orig[4:]
+                            if "." in rest:
+                                mcm_mod, mcm_id = rest.split(".", 1)
+                                active_mcm_names = {m.lower() for m, _ in seen_mcm}
+                                if (mcm_mod, mcm_id) in seen_mcm or mcm_mod.lower() not in active_mcm_names:
+                                    continue
                     if k_low.startswith(("b", "f")):
                         continue
                     if _KEY_NAME_NEGATIVE.search(k_low):
@@ -659,9 +658,25 @@ def _auto_scan_f4se_plugins(
                     if edit_spec and lbl is not None:
                         parts = [p.strip() for p in lbl.split("+")] if lbl != "Unbound" else ["Unbound"]
                         dev = "mouse" if any("Mouse" in p or "Click" in p or "Wheel" in p for p in parts) else "kb"
+                        resolved_mod = owner_mod
+                        if owner_mod == "Settings":
+                            if rel_low.endswith("f4semenuframework/pluginhotkeys.ini"):
+                                segs = k_orig.split(".")
+                                if segs[0].lower() == "mcm" and len(segs) >= 3:
+                                    resolved_mod = re.sub(r"([a-z])([A-Z])", r"\1 \2", segs[1])
+                                elif len(segs) >= 2:
+                                    resolved_mod = re.sub(r"([a-z])([A-Z])", r"\1 \2", segs[0])
+                            else:
+                                stem = os.path.splitext(os.path.basename(fpath))[0]
+                                if stem.lower() == "procweapons":
+                                    if "Modern Weapon Behavior" not in enabled_low_to_high:
+                                        continue
+                                    resolved_mod = "Modern Weapon Behavior"
+                                else:
+                                    resolved_mod = re.sub(r"([a-z])([A-Z])", r"\1 \2", stem)
                         add_bind(
                             binds,
-                            owner_mod,
+                            resolved_mod,
                             "Auto-Discovered Hotkeys",
                             dev,
                             parts,
@@ -699,6 +714,7 @@ def collect_bindings(cfg: sc.StudioConfig) -> dict[str, Any]:
         add_bind(binds, "Fallout 4 Base (Xbox)", "Base & Xbox", "xbox", keys, act, note)
 
     cm_entries, cm_source = cmm.read_controlmap_gameplay_binds(cfg, enabled, VK_NAMES, FO4_MOUSE_NAMES)
+    cm_contexts, _ = cmm.read_controlmap_all_contexts(cfg, enabled, VK_NAMES, FO4_MOUSE_NAMES, XINPUT_NAMES)
     for cm in cm_entries:
         ev = cm["event"]
         kb_lbl = cm["kb_label"]
@@ -1483,6 +1499,21 @@ def collect_bindings(cfg: sc.StudioConfig) -> dict[str, Any]:
             ("cycle_key_1", "Cycle / Reset in AAF Wizard"),
             ("cycle_key_2", "Cycle Back in AAF Wizard"),
             ("cycle_key_3", "Cycle Camera Angle / Actor POV"),
+            ("alt_key_1", "AAF Wizard Alt Up / Prev"),
+            ("alt_key_2", "AAF Wizard Alt Down / Next"),
+            ("select_key_1", "AAF Wizard Select"),
+            ("arrow_key_up", "AAF Wizard Move Up"),
+            ("arrow_key_down", "AAF Wizard Move Down"),
+            ("arrow_key_left", "AAF Wizard Move Left"),
+            ("arrow_key_right", "AAF Wizard Move Right"),
+            ("direction_nw", "AAF Nudge Actor NW"),
+            ("direction_n", "AAF Nudge Actor North"),
+            ("direction_ne", "AAF Nudge Actor NE"),
+            ("direction_w", "AAF Nudge Actor West"),
+            ("direction_e", "AAF Nudge Actor East"),
+            ("direction_sw", "AAF Nudge Actor SW"),
+            ("direction_s", "AAF Nudge Actor South"),
+            ("direction_se", "AAF Nudge Actor SE"),
         ]
         for k, desc in aaf_map:
             if k in aaf:
@@ -1715,6 +1746,7 @@ def collect_bindings(cfg: sc.StudioConfig) -> dict[str, Any]:
         "auto_discovered_count": auto_count,
         "mcm_file_count": mcm_file_count,
         "controlmap_source": cm_source,
+        "controlmap_contexts": cm_contexts,
         "config": cfg.to_dict(),
         "binds": binds,
         "unbound_mcm": unbound_mcm,
@@ -2207,6 +2239,52 @@ def render_html(payload: dict[str, Any], live_mode: bool = False) -> str:
       background: var(--toast-bg); border: 1px solid var(--accent); color: var(--text);
       padding: 10px 14px; border-radius: 9px; font-size: 0.84rem; display: none;
     }}
+    .live-ctx-card {{
+      margin-top: 12px;
+      padding: 12px 14px;
+    }}
+    .live-ctx-chips {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 8px 0 10px;
+    }}
+    .live-ctx-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }}
+    .live-ctx-item {{
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      background: rgba(255,255,255,0.02);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }}
+    .live-ctx-item-title {{
+      font-weight: 600;
+      font-size: 0.82rem;
+    }}
+    .live-ctx-item-keys {{
+      font-size: 0.75rem;
+      opacity: 0.85;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }}
+    .live-ctx-select {{
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }}
   </style>
 </head>
 <body>
@@ -2367,6 +2445,22 @@ def render_html(payload: dict[str, Any], live_mode: bool = False) -> str:
         </div>
         <div class="card inspector" id="keyInspector">
           Click any Controller slot or Keyboard/Mouse key above to inspect &amp; edit bindings.
+        </div>
+        <div class="card live-ctx-card" id="liveContextCard">
+          <div class="card-hdr" style="margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h2>Live Context Controls</h2>
+              <span class="badge" id="livePipeBadge">Pipe: Waiting</span>
+              <span class="badge blue" id="liveContextBadge">MainGameplay</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button class="btn-pill active" id="liveAutoFollowBtn"
+                title="Automatically switch displayed controls when Fallout 4 changes input context">Auto-Follow</button>
+              <select id="liveContextSelect" class="live-ctx-select" title="Inspect any ControlMap context"></select>
+            </div>
+          </div>
+          <div class="live-ctx-chips" id="liveContextChips"></div>
+          <div class="live-ctx-grid" id="liveContextGrid"></div>
         </div>
       </section>
 
@@ -2561,6 +2655,9 @@ def render_html(payload: dict[str, Any], live_mode: bool = False) -> str:
     let gameRunningNow = false;
     let gameProcessName = "";
     let gameModeDismissedForRun = false;
+    let liveAutoFollow = localStorage.getItem("fo4ks_live_autofollow") !== "0";
+    let selectedContextName = "MainGameplay";
+    let livePipeState = {{ connected: false, state: null }};
     let padProfileMode = localStorage.getItem("fo4ks_pad_mode") || "auto";
     if (!["auto", "xbox", "playstation", "steam"].includes(padProfileMode)) padProfileMode = "auto";
     let detectedCtrl = PAYLOAD.controller || {{ detectedType: null, detectedName: "None detected" }};
@@ -3643,6 +3740,92 @@ def render_html(payload: dict[str, Any], live_mode: bool = False) -> str:
       btn.classList.toggle("active", !!applied);
     }});
 
+    function populateLiveContextSelect() {{
+      const sel = document.getElementById("liveContextSelect");
+      if (!sel) return;
+      const ctxMap = PAYLOAD.controlmap_contexts || {{}};
+      const names = Object.keys(ctxMap);
+      if (!names.length) return;
+      if (!ctxMap[selectedContextName]) selectedContextName = names[0];
+      sel.innerHTML = names.map(n => `<option value="${{escH(n)}}">${{escH(n)}} (${{(ctxMap[n] || []).length}})</option>`).join("");
+      sel.value = selectedContextName;
+    }}
+
+    function renderLiveContextPanel() {{
+      const pipeBadge = document.getElementById("livePipeBadge");
+      const ctxBadge = document.getElementById("liveContextBadge");
+      const followBtn = document.getElementById("liveAutoFollowBtn");
+      const chips = document.getElementById("liveContextChips");
+      const grid = document.getElementById("liveContextGrid");
+      const sel = document.getElementById("liveContextSelect");
+      if (!grid || !chips || !pipeBadge || !ctxBadge) return;
+
+      const ctxMap = PAYLOAD.controlmap_contexts || {{}};
+      const st = livePipeState && livePipeState.state;
+      const connected = !!(livePipeState && livePipeState.connected);
+
+      pipeBadge.textContent = connected ? "Pipe: Live" : "Pipe: Waiting";
+      pipeBadge.className = connected ? "badge amber" : "badge";
+      if (followBtn) followBtn.classList.toggle("active", liveAutoFollow);
+
+      if (connected && st && st.topContext && liveAutoFollow && ctxMap[st.topContext]) {{
+        selectedContextName = st.topContext;
+      }}
+      if (sel && sel.value !== selectedContextName && ctxMap[selectedContextName]) {{
+        sel.value = selectedContextName;
+      }}
+      ctxBadge.textContent = selectedContextName || "MainGameplay";
+
+      const chipList = [];
+      if (connected && st) {{
+        if (st.inCombat) chipList.push('<span class="badge amber">In Combat</span>');
+        if (st.inPowerArmor) chipList.push('<span class="badge blue">Power Armor</span>');
+        if (st.sneaking) chipList.push('<span class="badge">Sneaking</span>');
+        if (st.weaponDrawn) chipList.push('<span class="badge">Weapon Drawn</span>');
+        if (Array.isArray(st.openMenus) && st.openMenus.length) {{
+          chipList.push(`<span class="hint">Menus: ${{escH(st.openMenus.join(", "))}}</span>`);
+        }}
+        if (Array.isArray(st.contextStack) && st.contextStack.length) {{
+          chipList.push(`<span class="hint">Stack: ${{escH(st.contextStack.join(" → "))}}</span>`);
+        }}
+      }} else {{
+        chipList.push('<span class="hint">Launch Fallout 4 with FO4KeybindStudioLive.dll to auto-switch contexts live, or pick a context manually.</span>');
+      }}
+      chips.innerHTML = chipList.join("");
+
+      const rows = ctxMap[selectedContextName] || [];
+      if (!rows.length) {{
+        grid.innerHTML = '<div class="hint">No entries parsed for this context.</div>';
+        return;
+      }}
+      grid.innerHTML = rows.map(r => {{
+        const parts = [];
+        if (r.kb_label && r.kb_label !== "Unbound") parts.push(`KB: ${{escH(r.kb_label)}}`);
+        if (r.mouse_label && r.mouse_label !== "Unbound") parts.push(`Mouse: ${{escH(r.mouse_label)}}`);
+        if (r.pad_label && r.pad_label !== "Unbound") parts.push(`Pad: ${{escH(r.pad_label)}}`);
+        const keysHtml = parts.length ? parts.join(" · ") : "Unbound";
+        return `<div class="live-ctx-item">
+          <div class="live-ctx-item-title">${{escH(r.desc || r.event)}}</div>
+          <div class="live-ctx-item-keys">${{keysHtml}}</div>
+        </div>`;
+      }}).join("");
+    }}
+
+    document.getElementById("liveAutoFollowBtn")?.addEventListener("click", () => {{
+      liveAutoFollow = !liveAutoFollow;
+      localStorage.setItem("fo4ks_live_autofollow", liveAutoFollow ? "1" : "0");
+      renderLiveContextPanel();
+    }});
+    document.getElementById("liveContextSelect")?.addEventListener("change", (e) => {{
+      selectedContextName = e.target.value;
+      liveAutoFollow = false;
+      localStorage.setItem("fo4ks_live_autofollow", "0");
+      renderLiveContextPanel();
+    }});
+
+    populateLiveContextSelect();
+    renderLiveContextPanel();
+
     async function pollGameStatus() {{
       if (!LIVE_MODE) return;
       try {{
@@ -3665,6 +3848,10 @@ def render_html(payload: dict[str, Any], live_mode: bool = False) -> str:
         }} else if (!wasRunning && !gameModeDismissedForRun && !gameModeActive) {{
           setGameMode(true, false);
           showToast(`Game Mode enabled (${{gameProcessName || "Fallout4.exe"}} detected)`);
+        }}
+        if (st.liveState) {{
+          livePipeState = st.liveState;
+          renderLiveContextPanel();
         }}
         updateHeaderBadges();
         if (gameModeActive) {{

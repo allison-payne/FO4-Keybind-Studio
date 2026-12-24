@@ -8,6 +8,44 @@ from typing import Callable, Optional
 
 from studio_config import StudioConfig
 
+# Exact 1:1 mapping with RE::UserEvents::INPUT_CONTEXT_ID in CommonLibF4RD
+# (blank-line-delimited sections 0..32 of Fallout 4 CustomControlMap.txt)
+CONTEXT_ID_NAMES: tuple[str, ...] = (
+    "MainGameplay",
+    "BasicMenuNav",
+    "ThumbNav",
+    "VirtualController",
+    "Cursor",
+    "LThumbCursor",
+    "Console",
+    "DebugText",
+    "Book",
+    "DebugOverlay",
+    "TFC",
+    "DebugMap",
+    "Lockpick",
+    "VATS",
+    "VATSPlayback",
+    "MultiActivate",
+    "Workshop",
+    "Scope",
+    "SitWait",
+    "LooksMenu",
+    "WorkshopAddendum",
+    "PauseMenu",
+    "LevelupMenu",
+    "LevelupMenuPrevNext",
+    "MainMenu",
+    "QuickContainerMenu",
+    "SpecialActivateRollover",
+    "TwoButtonRollover",
+    "QuickContainerMenuPerk",
+    "VertiBird",
+    "PlayBinkMenu",
+    "RobotModAddendum",
+    "CreationClub",
+)
+
 # Friendly descriptions for Main Gameplay (Section 0) events in Fallout 4 CustomControlMap.txt
 EVENT_META: dict[str, tuple[str, str]] = {
     "Forward": ("Move Forward", "Movement"),
@@ -142,6 +180,98 @@ def _parse_hex_token(tok: str) -> Optional[int]:
         return int(t, 16) if t.lower().startswith("0x") else int(t)
     except ValueError:
         return None
+
+
+def _parse_hex_token_all(tok: str) -> list[int]:
+    """Parse comma-separated hex/int tokens (e.g. '0x41,0x25'), ignoring unbound markers."""
+    out: list[int] = []
+    for part in tok.strip().split(","):
+        t = part.strip()
+        if not t or t.startswith("!") or t.lower() in ("0xff", "0xffff", "ff", "ffff"):
+            continue
+        try:
+            out.append(int(t, 16) if t.lower().startswith("0x") else int(t))
+        except ValueError:
+            continue
+    return out
+
+
+def _format_code_list(codes: list[int], lookup: dict[int, str], fallback_prefix: str) -> str:
+    if not codes:
+        return "Unbound"
+    return " / ".join(lookup.get(c, f"{fallback_prefix} 0x{c:X}") for c in codes)
+
+
+def read_controlmap_all_contexts(
+    cfg: StudioConfig,
+    enabled_low_to_high: list[str],
+    vk_names: dict[int, str],
+    mouse_names: dict[int, str],
+    xinput_names: Optional[dict[int, str]] = None,
+) -> tuple[dict[str, list[dict[str, str]]], str]:
+    """Parse all blank-line-separated sections (0..32) of CustomControlMap.txt by INPUT_CONTEXT_ID name."""
+    src_path, src_label = find_active_controlmap(cfg, enabled_low_to_high)
+    if src_path:
+        with open(src_path, "r", encoding="utf-8-sig", errors="ignore") as f:
+            lines = f.read().splitlines()
+    else:
+        lines = FALLBACK_SECTION0.splitlines()
+
+    contexts: dict[str, list[dict[str, str]]] = {}
+    sec_idx = 0
+    in_sec = False
+    xmap = {
+        0x9: "LT",
+        0xA: "RT",
+        0xB: "Left Stick",
+        0xC: "Right Stick",
+        **(xinput_names or {}),
+    }
+    mmap = {
+        0xA: "Mouse Move",
+        0xA00: "Mouse Move",
+        **mouse_names,
+    }
+
+    for raw in lines:
+        stripped = raw.strip()
+        if not stripped:
+            if in_sec:
+                sec_idx += 1
+                in_sec = False
+            continue
+        if stripped.startswith(("//", ";", "#")):
+            continue
+        cols = re.split(r"\t+", stripped)
+        if len(cols) < 4:
+            continue
+        in_sec = True
+        ctx_name = CONTEXT_ID_NAMES[sec_idx] if sec_idx < len(CONTEXT_ID_NAMES) else f"Context_{sec_idx}"
+        event = cols[0].strip()
+        kb_codes = _parse_hex_token_all(cols[1])
+        mouse_codes = _parse_hex_token_all(cols[2])
+        pad_codes = _parse_hex_token_all(cols[3])
+
+        kb_lbl = _format_code_list(kb_codes, vk_names, "VK")
+        mouse_lbl = _format_code_list(mouse_codes, mmap, "Mouse")
+        pad_lbl = _format_code_list(pad_codes, xmap, "Pad")
+
+        meta = EVENT_META.get(event) if sec_idx == 0 else None
+        contexts.setdefault(ctx_name, []).append(
+            {
+                "event": event,
+                "context": ctx_name,
+                "context_id": str(sec_idx),
+                "desc": meta[0] if meta else event,
+                "subcat": meta[1] if meta else ctx_name,
+                "kb_label": kb_lbl,
+                "mouse_label": mouse_lbl,
+                "pad_label": pad_lbl,
+                "source": src_label,
+            }
+        )
+
+    return contexts, src_label
 
 
 def read_controlmap_gameplay_binds(

@@ -20,6 +20,7 @@ from typing import Any, Optional, cast
 import controller_detect as cd
 import controlmap_manager as cmm
 import generate_keybinds_map as gkm
+import live_state_pipe as lsp
 import presets_manager as pm
 import studio_config as sc
 
@@ -31,6 +32,7 @@ STATE_LOCK = threading.Lock()
 LOGGER = logging.getLogger("fo4_keybind_studio")
 _last_logged_game: Optional[str] = None
 _last_logged_controller: Optional[str] = None
+_live_pipe = lsp.LiveStatePipeClient()
 
 
 GAME_PROCESS_NAMES = ("fallout4.exe", "fallout4vr.exe", "f4se_loader.exe")
@@ -446,6 +448,66 @@ class StudioHandler(socketserver.StreamRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
+    @staticmethod
+    def _read_in_game_hud_theme(cfg: sc.StudioConfig | None) -> dict[str, str] | None:
+        """Read HUD, Pip-Boy, and Power Armor colors from Fallout4Prefs.ini."""
+        candidates: list[str] = []
+        if cfg is not None:
+            for attr in ("mo2_profile_dir", "profile_dir"):
+                p = getattr(cfg, attr, "")
+                if p:
+                    candidates.append(os.path.join(p, "Fallout4Prefs.ini"))
+            for attr in ("my_games_dir", "docs_dir"):
+                p = getattr(cfg, attr, "")
+                if p:
+                    candidates.append(os.path.join(p, "Fallout4Prefs.ini"))
+        candidates.extend(
+            [
+                r"E:\MO2 Fallout 4\profiles\Default\Fallout4Prefs.ini",
+                os.path.join(os.path.expanduser("~"), "Documents", "My Games", "Fallout4", "Fallout4Prefs.ini"),
+            ]
+        )
+
+        prefs_path = next((p for p in candidates if p and os.path.isfile(p)), None)
+        if not prefs_path:
+            return None
+
+        vals: dict[str, str] = {}
+        try:
+            with open(prefs_path, "r", encoding="utf-8-sig", errors="ignore") as f:
+                for raw in f:
+                    line = raw.strip()
+                    if not line or line.startswith((";", "#", "[")) or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    vals[k.strip().lower()] = v.strip()
+        except Exception:
+            return None
+
+        def _clamp_byte(x: float) -> int:
+            return max(0, min(255, int(round(x))))
+
+        def _rgb_int(r_k: str, g_k: str, b_k: str) -> str | None:
+            if r_k in vals and g_k in vals and b_k in vals:
+                try:
+                    return f"#{_clamp_byte(float(vals[r_k])):02x}{_clamp_byte(float(vals[g_k])):02x}{_clamp_byte(float(vals[b_k])):02x}"
+                except ValueError:
+                    return None
+            return None
+
+        def _rgb_flt(r_k: str, g_k: str, b_k: str) -> str | None:
+            if r_k in vals and g_k in vals and b_k in vals:
+                try:
+                    return f"#{_clamp_byte(float(vals[r_k]) * 255.0):02x}{_clamp_byte(float(vals[g_k]) * 255.0):02x}{_clamp_byte(float(vals[b_k]) * 255.0):02x}"
+                except ValueError:
+                    return None
+            return None
+
+        pipboy = _rgb_flt("fpipboyeffectcolorr", "fpipboyeffectcolorg", "fpipboyeffectcolorb") or "#39ff6a"
+        hud = _rgb_int("ihudcolorr", "ihudcolorg", "ihudcolorb") or pipboy
+        pa = _rgb_flt("fmodmenueffectpacolorr", "fmodmenueffectpacolorg", "fmodmenueffectpacolorb") or "#ffd168"
+        return {"hudHex": hud, "pipboyHex": pipboy, "paHex": pa, "source": os.path.basename(prefs_path)}
+
     def _send_json(self, code: int, obj: dict[str, Any]) -> None:
         self._send(
             code,
@@ -489,8 +551,17 @@ class StudioHandler(socketserver.StreamRequestHandler):
                     LOGGER.info("Controller status: %s (%s)", ctrl.get("detectedType"), ctrl.get("detectedName"))
                 self._send_json(
                     200,
-                    {"gameRunning": bool(proc), "processName": proc_str, "controller": ctrl},
+                    {
+                        "gameRunning": bool(proc),
+                        "processName": proc_str,
+                        "controller": ctrl,
+                        "inGameTheme": self._read_in_game_hud_theme(_active_config),
+                        "liveState": _live_pipe.snapshot(),
+                    },
                 )
+                return
+            if path == "/api/live-state":
+                self._send_json(200, _live_pipe.snapshot())
                 return
             with STATE_LOCK:
                 assert _active_config is not None
@@ -745,6 +816,7 @@ def main() -> int:
     if args.snapshot_only:
         return 0
 
+    _live_pipe.start()
     server, bound_port = start_server(cfg)
     url = f"http://{HOST}:{bound_port}/"
     safe_log(f"Fallout 4 Keybind Studio running at {url}")
@@ -755,11 +827,15 @@ def main() -> int:
             server.serve_forever()
         except KeyboardInterrupt:
             safe_log("\nStopping Fallout 4 Keybind Studio.")
+            _live_pipe.stop()
             server.shutdown()
             server.server_close()
         return 0
 
-    return run_desktop_window(url, server)
+    try:
+        return run_desktop_window(url, server)
+    finally:
+        _live_pipe.stop()
 
 
 if __name__ == "__main__":
