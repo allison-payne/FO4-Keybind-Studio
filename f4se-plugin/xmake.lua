@@ -1,7 +1,7 @@
 includes("lib/commonlibf4rd")
 
 set_project("FO4KeybindStudioLive")
-set_version("1.1.1")
+set_version("1.1.2")
 set_license("MIT")
 
 add_rules("mode.debug", "mode.releasedbg", "mode.release")

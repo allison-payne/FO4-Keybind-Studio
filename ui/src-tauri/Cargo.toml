@@ -1,6 +1,6 @@
 [package]
 name = "fo4-keybind-studio"
-version = "1.1.1"
+version = "1.1.2"
 description = "Fallout 4 Keybind Studio — Live HUD Overlay & Keybind Manager"
 edition = "2021"
 

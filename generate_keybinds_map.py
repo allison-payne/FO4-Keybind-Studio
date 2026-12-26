@@ -341,7 +341,10 @@ def load_enabled_mods(cfg: sc.StudioConfig) -> list[str]:
 
 
 def iter_vfs_layers_low_to_high(cfg: sc.StudioConfig, enabled_low_to_high: list[str]) -> list[tuple[str, str]]:
-    """Return (layer_name, dir_path) in effective MO2 VFS priority order (lowest -> highest)."""
+    """Return (layer_name, dir_path) in effective priority order (MO2 VFS or direct Data folder)."""
+    if not cfg.mo2_dir:
+        data_dir = os.path.join(cfg.game_dir, "Data") if cfg.game_dir else ""
+        return [("Fallout 4 Data", data_dir)] if data_dir and os.path.isdir(data_dir) else []
     layers: list[tuple[str, str]] = []
     for mod in enabled_low_to_high:
         if cfg.settings_mod and mod == cfg.settings_mod:

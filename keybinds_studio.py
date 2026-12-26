@@ -648,9 +648,10 @@ class StudioHandler(socketserver.StreamRequestHandler):
                             raise ValueError("Preset not found.")
                         msg = "Deleted custom preset."
                     elif path == "/api/config":
+                        raw_mo2 = str(body.get("mo2_dir", "")).strip()
                         candidate = sc.StudioConfig(
                             game_dir=os.path.normpath(str(body.get("game_dir", "")).strip()),
-                            mo2_dir=os.path.normpath(str(body.get("mo2_dir", "")).strip()),
+                            mo2_dir=os.path.normpath(raw_mo2) if raw_mo2 else "",
                             profile=str(body.get("profile", "Default")).strip() or "Default",
                             settings_mod=str(body.get("settings_mod", "Settings")).strip() or "Settings",
                             port=_active_config.port,

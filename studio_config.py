@@ -42,21 +42,23 @@ class StudioConfig:
         return os.path.join(self.mo2_dir, "profiles", self.profile, "modlist.txt") if self.mo2_dir else ""
 
     @property
+    def is_mo2(self) -> bool:
+        return bool(self.mo2_dir)
+
+    @property
     def settings_dir(self) -> str:
         if not self.mo2_dir:
-            return ""
+            return os.path.join(self.game_dir, "Data") if self.game_dir else ""
         if self.settings_mod.lower() == "overwrite":
             return os.path.join(self.mo2_dir, "overwrite")
         return os.path.join(self.mo2_dir, "mods", self.settings_mod)
 
     def is_valid(self) -> bool:
-        return (
-            bool(self.game_dir)
-            and os.path.isdir(self.game_dir)
-            and bool(self.mo2_dir)
-            and os.path.isdir(self.mods_dir)
-            and os.path.isfile(self.modlist_path)
-        )
+        if not (bool(self.game_dir) and os.path.isdir(os.path.join(self.game_dir, "Data"))):
+            return False
+        if not self.mo2_dir:
+            return True
+        return os.path.isdir(self.mods_dir) and os.path.isfile(self.modlist_path)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -164,12 +166,13 @@ def validate_paths(cfg: StudioConfig) -> Optional[str]:
         return f"Fallout 4 folder does not exist: '{cfg.game_dir}'"
     if not os.path.isdir(os.path.join(cfg.game_dir, "Data")):
         return f"Fallout 4 Data folder not found inside '{cfg.game_dir}'"
-    if not cfg.mo2_dir or not os.path.isdir(cfg.mo2_dir):
-        return f"Mod Organizer 2 folder does not exist: '{cfg.mo2_dir}'"
-    if not os.path.isdir(cfg.mods_dir):
-        return f"MO2 mods folder not found: '{cfg.mods_dir}'"
-    if not os.path.isfile(cfg.modlist_path):
-        return f"MO2 profile modlist.txt not found: '{cfg.modlist_path}'"
+    if cfg.mo2_dir:
+        if not os.path.isdir(cfg.mo2_dir):
+            return f"Mod Organizer 2 folder does not exist: '{cfg.mo2_dir}'"
+        if not os.path.isdir(cfg.mods_dir):
+            return f"MO2 mods folder not found: '{cfg.mods_dir}'"
+        if not os.path.isfile(cfg.modlist_path):
+            return f"MO2 profile modlist.txt not found: '{cfg.modlist_path}'"
     return None
 
 

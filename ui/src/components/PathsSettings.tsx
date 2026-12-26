@@ -21,6 +21,8 @@ export function PathsSettings({ config, busy, onSaveConfig }: PathsSettingsProps
     setSettingsMod(config.settings_mod);
   }, [config]);
 
+  const isMo2 = Boolean(mo2Dir.trim());
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSaveConfig({
@@ -35,7 +37,10 @@ export function PathsSettings({ config, busy, onSaveConfig }: PathsSettingsProps
     <section className="visual-card">
       <div className="visual-hdr">
         <div className="brand-row">
-          <h2>MO2 &amp; Game Paths</h2>
+          <h2>Game &amp; Mod Manager Paths</h2>
+          <span className="pill-badge live">
+            {isMo2 ? "Mode: MO2" : "Mode: Direct Data (Vortex / Manual)"}
+          </span>
           {config?.port && <span className="pill-badge">API :{config.port}</span>}
         </div>
         <span className="pill-badge">Validated before saving</span>
@@ -53,35 +58,37 @@ export function PathsSettings({ config, busy, onSaveConfig }: PathsSettingsProps
           />
         </label>
         <label className="field-row">
-          <span>Mod Organizer 2 Instance Root</span>
+          <span>Mod Organizer 2 Root (optional)</span>
           <input
             className="text-input grow"
             type="text"
+            placeholder="Leave blank for Vortex / manual Fallout 4\Data mode"
             value={mo2Dir}
             onChange={(e) => setMo2Dir(e.target.value)}
-            required
           />
         </label>
-        <label className="field-row">
-          <span>Active MO2 Profile</span>
-          <input
-            className="text-input"
-            type="text"
-            value={profile}
-            onChange={(e) => setProfile(e.target.value)}
-            required
-          />
-        </label>
-        <label className="field-row">
-          <span>Target Settings / Override Mod</span>
-          <input
-            className="text-input"
-            type="text"
-            value={settingsMod}
-            onChange={(e) => setSettingsMod(e.target.value)}
-            required
-          />
-        </label>
+        {isMo2 && (
+          <>
+            <label className="field-row">
+              <span>Active MO2 Profile</span>
+              <input
+                className="text-input"
+                type="text"
+                value={profile}
+                onChange={(e) => setProfile(e.target.value)}
+              />
+            </label>
+            <label className="field-row">
+              <span>Target Settings / Override Mod</span>
+              <input
+                className="text-input"
+                type="text"
+                value={settingsMod}
+                onChange={(e) => setSettingsMod(e.target.value)}
+              />
+            </label>
+          </>
+        )}
 
         <div className="header-controls" style={{ justifyContent: "flex-end" }}>
           <button className="btn active" type="submit" disabled={busy}>
